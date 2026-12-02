@@ -1,0 +1,7 @@
+# Copia este archivo como application-local.properties en esta misma carpeta
+# y coloca los datos de la base PostgreSQL donde cargaron ZonadrsFinal.sql
+# (application-local.properties esta en .gitignore y no se sube a Git).
+
+spring.datasource.url=jdbc:postgresql://localhost:5432/zonadrs
+spring.datasource.username=tu_usuario_postgres
+spring.datasource.password=tu_contrasena_postgres
