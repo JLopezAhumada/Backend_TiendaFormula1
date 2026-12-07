@@ -5,7 +5,7 @@ import com.TiendaFormula1.back.service.UsuarioService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
-
+import org.springframework.security.access.prepost.PreAuthorize;
 import java.util.List;
 
 @RestController
@@ -24,23 +24,25 @@ public class UsuarioController {
     }
 
     @PostMapping("/login")
-    public UsuarioResponse login(@Valid @RequestBody LoginRequest req) {
+    public LoginResponse login(@Valid @RequestBody LoginRequest req) {
         return service.login(req);
     }
 
     @GetMapping("/usuarios")
+    @PreAuthorize("hasRole('ADMIN')")
     public List<UsuarioResponse> listar() {
         return service.listar();
     }
 
     @GetMapping("/usuarios/{id}")
+    @PreAuthorize("hasRole('ADMIN') or #id.toString() == authentication.name")
     public UsuarioResponse obtener(@PathVariable Integer id) {
         return service.obtener(id);
     }
 
     @PutMapping("/usuarios/{id}")
-    public UsuarioResponse actualizar(@PathVariable Integer id,
-                                      @Valid @RequestBody ActualizarUsuarioRequest req) {
+    @PreAuthorize("hasRole('ADMIN') or #id.toString() == authentication.name")
+    public UsuarioResponse actualizar(@PathVariable Integer id, @Valid @RequestBody ActualizarUsuarioRequest req) {
         return service.actualizar(id, req);
     }
 
