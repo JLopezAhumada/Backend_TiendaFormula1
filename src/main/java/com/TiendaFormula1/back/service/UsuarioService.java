@@ -15,11 +15,9 @@ public class UsuarioService {
 
     private final UsuarioRepository repo;
     private final PasswordEncoder encoder;
+    private final TokenService tokenService;
 
-    public UsuarioService(UsuarioRepository repo, PasswordEncoder encoder) {
-        this.repo = repo;
-        this.encoder = encoder;
-    }
+
 
     public UsuarioResponse registrar(RegistroRequest req) {
         if (repo.existsByCorreo(req.correo())) {
@@ -36,14 +34,6 @@ public class UsuarioService {
         return UsuarioResponse.from(repo.save(u));
     }
 
-    public UsuarioResponse login(LoginRequest req) {
-        Usuario u = repo.findByCorreo(req.correo())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales inválidas"));
-        if (!encoder.matches(req.contrasena(), u.getContrasena())) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales inválidas");
-        }
-        return UsuarioResponse.from(u);
-    }
 
     public List<UsuarioResponse> listar() {
         return repo.findAll().stream().map(UsuarioResponse::from).toList();
@@ -69,5 +59,19 @@ public class UsuarioService {
     private Usuario buscar(Integer id) {
         return repo.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado"));
+    }
+    public UsuarioService(UsuarioRepository repo, PasswordEncoder encoder, TokenService tokenService) {
+        this.repo = repo;
+        this.encoder = encoder;
+        this.tokenService = tokenService;
+    }
+    public LoginResponse login(LoginRequest req) {
+        Usuario u = repo.findByCorreo(req.correo())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales inválidas"));
+        if (!encoder.matches(req.contrasena(), u.getContrasena())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Credenciales inválidas");
+        }
+        UsuarioResponse usuario = UsuarioResponse.from(u);
+        return new LoginResponse(tokenService.generar(usuario), "Bearer", tokenService.ttlSegundos(), usuario);
     }
 }
