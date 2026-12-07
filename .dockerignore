@@ -1,0 +1,8 @@
+target/
+.git/
+.idea/
+.vscode/
+.ia/
+*.iml
+HELP.md
+src/main/resources/application-local.properties
