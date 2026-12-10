@@ -17,9 +17,15 @@ public record ProductoResponse(
         String etiqueta,
         String imagen,
         String estado,
-        OffsetDateTime creadoEn
+        OffsetDateTime creadoEn,
+        // Cuántas fotos tiene en total; las fotos se piden aparte en /api/productos/{id}/imagenes
+        int totalImagenes
 ) {
     public static ProductoResponse de(Producto p) {
+        return de(p, p.getImagenesExtra().size());
+    }
+
+    public static ProductoResponse de(Producto p, int extras) {
         return new ProductoResponse(
                 p.getId(),
                 p.getCategoria().getId(),
@@ -32,7 +38,8 @@ public record ProductoResponse(
                 p.getEtiqueta(),
                 p.getImagen(),
                 p.getEstado(),
-                p.getCreadoEn()
+                p.getCreadoEn(),
+                (p.getImagen() != null ? 1 : 0) + extras
         );
     }
 }

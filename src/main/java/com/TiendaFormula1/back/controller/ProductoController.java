@@ -17,12 +17,16 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/productos")
 @CrossOrigin(origins = "*")
 public class ProductoController {
+
+    private static final int MAX_IMAGENES = 6;
 
     private final ProductoRepository productoRepository;
     private final EntityManager em;
@@ -58,8 +62,14 @@ public class ProductoController {
             return cb.and(condiciones.toArray(new Predicate[0]));
         };
 
+        // Se cuentan las fotos con una sola consulta para no cargar las fotos de cada producto
+        Map<Long, Integer> extras = new HashMap<>();
+        em.createQuery("select p.id, size(p.imagenesExtra) from Producto p", Object[].class)
+                .getResultList()
+                .forEach(fila -> extras.put((Long) fila[0], ((Number) fila[1]).intValue()));
+
         return productoRepository.findAll(filtros, Sort.by("id")).stream()
-                .map(ProductoResponse::de)
+                .map(p -> ProductoResponse.de(p, extras.getOrDefault(p.getId(), 0)))
                 .toList();
     }
 
@@ -67,6 +77,18 @@ public class ProductoController {
     @GetMapping("/{id}")
     public ProductoResponse obtener(@PathVariable Long id) {
         return ProductoResponse.de(buscar(id));
+    }
+
+    // GET /api/productos/{id}/imagenes: todas las fotos, empezando por la principal
+    @GetMapping("/{id}/imagenes")
+    public List<String> imagenes(@PathVariable Long id) {
+        Producto producto = buscar(id);
+        List<String> todas = new ArrayList<>();
+        if (producto.getImagen() != null) {
+            todas.add(producto.getImagen());
+        }
+        todas.addAll(producto.getImagenesExtra());
+        return todas;
     }
 
     // POST /api/productos
@@ -114,8 +136,16 @@ public class ProductoController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "El precio es obligatorio y no puede ser negativo");
         }
-        if (req.imagen() == null || req.imagen().isBlank()) {
+        List<String> imagenes = req.imagenes() != null
+                ? req.imagenes().stream().filter(url -> url != null && !url.isBlank()).toList()
+                : null;
+        String principal = imagenes != null ? (imagenes.isEmpty() ? null : imagenes.get(0)) : req.imagen();
+        if (principal == null || principal.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La imagen del producto es obligatoria");
+        }
+        if (imagenes != null && imagenes.size() > MAX_IMAGENES) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Un producto puede tener máximo " + MAX_IMAGENES + " fotos");
         }
         if (req.categoriaId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La categoría es obligatoria");
@@ -139,7 +169,12 @@ public class ProductoController {
         producto.setDescripcion(req.descripcion());
         producto.setPrecio(req.precio());
         producto.setEtiqueta(req.etiqueta());
-        producto.setImagen(req.imagen());
+        producto.setImagen(principal);
+        // Si solo mandan "imagen" (versión anterior) se conservan las fotos adicionales que ya tenía
+        if (imagenes != null) {
+            producto.getImagenesExtra().clear();
+            producto.getImagenesExtra().addAll(imagenes.subList(1, imagenes.size()));
+        }
         if (req.estado() != null && !req.estado().isBlank()) {
             producto.setEstado(req.estado());
         }

@@ -1,6 +1,7 @@
 package com.TiendaFormula1.back.dto;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 public record ProductoRequest(
         Long categoriaId,
@@ -10,5 +11,7 @@ public record ProductoRequest(
         BigDecimal precio,
         String etiqueta,
         String imagen,
-        String estado
+        String estado,
+        // Todas las fotos en orden: la primera queda como principal. Si no viene, se usa "imagen"
+        List<String> imagenes
 ) {}

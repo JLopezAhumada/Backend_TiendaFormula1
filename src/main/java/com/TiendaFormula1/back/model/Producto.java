@@ -3,6 +3,8 @@ package com.TiendaFormula1.back.model;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "productos")
@@ -34,6 +36,13 @@ public class Producto {
 
     @Column(columnDefinition = "TEXT")
     private String imagen;
+
+    // Fotos adicionales en orden; la principal sigue en "imagen"
+    @ElementCollection
+    @CollectionTable(name = "producto_imagenes", joinColumns = @JoinColumn(name = "producto_id"))
+    @OrderColumn(name = "orden")
+    @Column(name = "url", nullable = false, columnDefinition = "TEXT")
+    private List<String> imagenesExtra = new ArrayList<>();
 
     @Column(nullable = false, length = 20)
     private String estado = "activo";
@@ -74,6 +83,9 @@ public class Producto {
 
     public String getImagen() { return imagen; }
     public void setImagen(String imagen) { this.imagen = imagen; }
+
+    public List<String> getImagenesExtra() { return imagenesExtra; }
+    public void setImagenesExtra(List<String> imagenesExtra) { this.imagenesExtra = imagenesExtra; }
 
     public String getEstado() { return estado; }
     public void setEstado(String estado) { this.estado = estado; }
