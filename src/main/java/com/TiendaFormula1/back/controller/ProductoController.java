@@ -114,6 +114,9 @@ public class ProductoController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "El precio es obligatorio y no puede ser negativo");
         }
+        if (req.imagen() == null || req.imagen().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La imagen del producto es obligatoria");
+        }
         if (req.categoriaId() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La categoría es obligatoria");
         }

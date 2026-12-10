@@ -15,6 +15,10 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    private static final String[] CATALOGO = {
+            "/api/productos/**", "/api/categorias/**", "/api/equipos/**", "/api/tallas/**", "/api/producto-tallas/**"
+    };
+
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
@@ -28,6 +32,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/productos/**", "/api/categorias/**", "/api/equipos/**", "/api/tallas/**").permitAll()
+                        // Crear, editar o borrar catálogo e inventario es solo del administrador
+                        .requestMatchers(HttpMethod.POST, CATALOGO).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PUT, CATALOGO).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, CATALOGO).hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/usuarios/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(rolesDesdeToken())));
